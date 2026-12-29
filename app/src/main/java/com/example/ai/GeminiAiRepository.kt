@@ -328,7 +328,7 @@ class GeminiAiRepository {
             memories,
             personality,
             customPersonalityPrompt
-        ) + liveVoiceDirective
+        ) + "\n\n" + liveVoiceDirective
 
         val primary = createTextModel("gemini-4-hydrogen", ThinkingLevel.LOW, sysPrompt)
         val fallback = createTextModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL, sysPrompt)

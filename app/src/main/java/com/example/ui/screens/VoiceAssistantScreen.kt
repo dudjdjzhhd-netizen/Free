@@ -274,8 +274,13 @@ fun VoiceAssistantScreen(
                 playbackState = next
 
                 val isPreview = next.activeMessageId?.startsWith("preview_") == true
-                if (!isPreview && wasSpeaking && next.status == TtsStatus.IDLE && refs.awaitingReplySpeechFinish) {
+                val ttsFinishedOrFailed = (wasSpeaking && next.status == TtsStatus.IDLE) ||
+                    (next.status == TtsStatus.IDLE && !next.warningMessage.isNullOrBlank())
+                if (!isPreview && ttsFinishedOrFailed && refs.awaitingReplySpeechFinish) {
                     refs.awaitingReplySpeechFinish = false
+                    if (!next.warningMessage.isNullOrBlank()) {
+                        transientNotice = next.warningMessage
+                    }
                     if (isSessionActiveState.value && liveStateRef.value != LiveVoiceState.STOPPED) {
                         if (!isMicMutedState.value) {
                             // Continuous loop: automatically resume listening after TTS tail guard
@@ -357,7 +362,7 @@ fun VoiceAssistantScreen(
             return@LaunchedEffect
         }
         livePartialText = ""
-        if (autoSpeakEnabled) {
+        if (autoSpeakEnabled && ExactTtsController.prepareExactSpokenText(reply).isNotEmpty()) {
             if (!playbackState.isReady) {
                 return@LaunchedEffect
             }

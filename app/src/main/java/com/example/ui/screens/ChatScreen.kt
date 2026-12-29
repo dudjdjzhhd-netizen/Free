@@ -331,7 +331,12 @@ fun ChatScreen(
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLocale.toLanguageTag())
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             }
-            speechRecognizer.startListening(intent)
+            try {
+                speechRecognizer.startListening(intent)
+            } catch (_: Exception) {
+                isListening = false
+                Toast.makeText(context, "Could not start microphone. Please try again.", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -757,9 +762,11 @@ fun ChatScreen(
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (imageAttachment != null) {
+                val activeImage = imageAttachment
+                val activeDoc = docAttachment
+                if (activeImage != null) {
                     Image(
-                        bitmap = imageAttachment!!.asImageBitmap(),
+                        bitmap = activeImage.asImageBitmap(),
                         contentDescription = "Selected photo",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -768,11 +775,11 @@ fun ChatScreen(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text("Image ready", color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-                } else if (docAttachment != null) {
+                } else if (activeDoc != null) {
                     Icon(Icons.Filled.Description, null, tint = NeonPink)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        docAttachment!!.fileName,
+                        activeDoc.fileName,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

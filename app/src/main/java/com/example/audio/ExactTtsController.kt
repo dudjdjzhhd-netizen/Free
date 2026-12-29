@@ -165,6 +165,8 @@ class ExactTtsController(
                         lastObservedRangeStart = 0
                         speakActiveSegment(parsedToken)
                     } else {
+                        overridePreviewPreset = null
+                        overridePreviewEngineVoice = null
                         currentStatus = TtsStatus.IDLE
                         currentSegmentIndex = 0
                         currentSegmentCharOffset = 0
@@ -190,6 +192,8 @@ class ExactTtsController(
         if (parsedToken != activeToken) return
         mainHandler.post {
             if (parsedToken != activeToken) return@post
+            overridePreviewPreset = null
+            overridePreviewEngineVoice = null
             currentStatus = TtsStatus.IDLE
             currentWarning = "Unable to play speech for this response."
             emitState()
@@ -301,6 +305,11 @@ class ExactTtsController(
             spokenMessageIds.add(messageId)
         }
 
+        if (messageId?.startsWith("preview_") != true) {
+            overridePreviewPreset = null
+            overridePreviewEngineVoice = null
+            voiceCache.clear()
+        }
         currentMessageId = messageId
         currentOriginalText = exactText
         currentSegments = segmentByScript(exactText, defaultScriptFromLanguage(defaultPreferredLanguage()))
