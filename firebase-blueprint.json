@@ -1,0 +1,268 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and account preferences stored under users/{userId}.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name shown in greeting and profile."
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional user email address from Google Sign-In."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional user profile photo URL."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "description": "Optional preferred assistant response language."
+        },
+        "selectedPersonality": {
+          "type": "string",
+          "enum": ["romantic", "sweet", "flirting", "funny", "friendly", "professional", "caring", "savage", "secret_keeper", "storyteller", "motivational", "custom"],
+          "description": "Active AI chat personality ID saved per user."
+        },
+        "customPersonalityPrompt": {
+          "type": "string",
+          "description": "Optional custom AI personality instruction text (up to 500 chars)."
+        },
+        "voiceEnabled": {
+          "type": "boolean",
+          "description": "Whether AI chat automatically speaks responses via TTS."
+        },
+        "activeGiftId": {
+          "type": "string",
+          "description": "Optional redeemed Gift ID linked to this user account."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated on writes via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Saved AI conversation thread metadata.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Conversation title."
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "description": "Short preview snippet of the latest message."
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Total saved messages in this chat thread."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["title", "lastMessagePreview", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual user or assistant message inside a chat thread.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"],
+          "description": "Author role for the message."
+        },
+        "content": {
+          "type": "string",
+          "description": "Message text content."
+        },
+        "attachmentLabel": {
+          "type": "string",
+          "description": "Optional display label for an attached image or document."
+        },
+        "attachmentKind": {
+          "type": "string",
+          "enum": ["none", "image", "document"],
+          "description": "Optional attachment type indicator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["role", "content", "createdAt", "updatedAt"]
+    },
+    "PersonalMemory": {
+      "title": "PersonalMemory",
+      "description": "Private user preference or fact recalled by FARU AI.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Short memory title."
+        },
+        "content": {
+          "type": "string",
+          "description": "Saved preference or detail text."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Preference", "Profile", "Goal", "Reminder", "Note"],
+          "description": "Memory category tag."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["title", "content", "category", "createdAt", "updatedAt"]
+    },
+    "UploadedDocumentRecord": {
+      "title": "UploadedDocumentRecord",
+      "description": "Extracted PDF/TXT text and AI summary owned by a user.",
+      "type": "object",
+      "properties": {
+        "fileName": {
+          "type": "string",
+          "description": "Original document filename."
+        },
+        "fileType": {
+          "type": "string",
+          "enum": ["PDF", "TXT"],
+          "description": "Document format type."
+        },
+        "extractedText": {
+          "type": "string",
+          "description": "Extracted plain text content from the document."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Optional AI-generated summary of the document."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["fileName", "fileType", "extractedText", "createdAt", "updatedAt"]
+    },
+    "GiftCode": {
+      "title": "GiftCode",
+      "description": "Shareable FARU AI Gift ID pass created by a user and claimed once by a recipient.",
+      "type": "object",
+      "properties": {
+        "creatorUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who generated this Gift ID."
+        },
+        "creatorName": {
+          "type": "string",
+          "description": "Display name of the sender shown to the recipient."
+        },
+        "recipientName": {
+          "type": "string",
+          "description": "Optional recipient name or label."
+        },
+        "welcomeMessage": {
+          "type": "string",
+          "description": "Optional personal welcome message displayed on unlock."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the Gift ID is active and redeemable."
+        },
+        "redeemedByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who claimed this Gift ID."
+        },
+        "redeemedByName": {
+          "type": "string",
+          "description": "Display name of the user who claimed this Gift ID."
+        },
+        "redeemedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the Gift ID was claimed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["creatorUid", "creatorName", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and language settings."
+    },
+    "/users/{userId}/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Private conversation threads owned by the user."
+    },
+    "/users/{userId}/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Private messages within a user chat thread."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/PersonalMemory" },
+      "description": "Private user memories used to personalize AI responses."
+    },
+    "/users/{userId}/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/UploadedDocumentRecord" },
+      "description": "Private uploaded document records and AI summaries."
+    },
+    "/giftCodes/{giftId}": {
+      "schema": { "$ref": "#/entities/GiftCode" },
+      "description": "Shareable Gift ID passes for VIP invitation and account linking."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "FARU AI",
+  "description": "Your Personal AI Assistant featuring AI Chat, Voice Assistant, Image Generator, Document Reader, Personal Memory, and Chat History.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

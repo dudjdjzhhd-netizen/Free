@@ -1,0 +1,224 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(value) {
+      return value is timestamp && value <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+        (!('preferredLanguage' in data) || (data.preferredLanguage is string && data.preferredLanguage.size() >= 2 && data.preferredLanguage.size() <= 40)) &&
+        (!('selectedPersonality' in data) || (data.selectedPersonality is string && data.selectedPersonality in ['romantic', 'sweet', 'flirting', 'funny', 'friendly', 'professional', 'caring', 'savage', 'secret_keeper', 'storyteller', 'motivational', 'custom'])) &&
+        (!('customPersonalityPrompt' in data) || (data.customPersonalityPrompt is string && data.customPersonalityPrompt.size() <= 500)) &&
+        (!('voiceEnabled' in data) || (data.voiceEnabled is bool)) &&
+        (!('activeGiftId' in data) || (data.activeGiftId is string && data.activeGiftId.size() <= 40)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatThread(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.lastMessagePreview is string && data.lastMessagePreview.size() <= 240 &&
+        data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 100000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data) {
+      return data.role is string && (data.role == 'user' || data.role == 'assistant') &&
+        data.content is string && data.content.size() <= 20000 &&
+        (!('attachmentLabel' in data) || (data.attachmentLabel is string && data.attachmentLabel.size() <= 200)) &&
+        (!('attachmentKind' in data) || (data.attachmentKind is string && (data.attachmentKind == 'none' || data.attachmentKind == 'image' || data.attachmentKind == 'document'))) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPersonalMemory(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 500 &&
+        data.category is string && (
+          data.category == 'Preference' ||
+          data.category == 'Profile' ||
+          data.category == 'Goal' ||
+          data.category == 'Reminder' ||
+          data.category == 'Note'
+        ) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDocumentRecord(data) {
+      return data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+        data.fileType is string && (data.fileType == 'PDF' || data.fileType == 'TXT') &&
+        data.extractedText is string && data.extractedText.size() <= 50000 &&
+        (!('summary' in data) || (data.summary is string && data.summary.size() <= 8000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'preferredLanguage', 'selectedPersonality', 'customPersonalityPrompt', 'voiceEnabled', 'activeGiftId', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'preferredLanguage', 'selectedPersonality', 'customPersonalityPrompt', 'voiceEnabled', 'activeGiftId', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /chats/{chatId} {
+        allow get: if isOwner(userId) && isValidId(chatId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(chatId) &&
+          incoming().keys().hasAll(['title', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['title', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt']) &&
+          isValidChatThread(incoming());
+        allow update: if isOwner(userId) &&
+          isValidId(chatId) &&
+          isValidChatThread(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'lastMessagePreview', 'messageCount', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(chatId);
+
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(chatId) && isValidId(messageId);
+          allow list: if isOwner(userId) && isValidId(chatId);
+          allow create: if isOwner(userId) &&
+            isValidId(chatId) &&
+            isValidId(messageId) &&
+            incoming().keys().hasAll(['role', 'content', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly(['role', 'content', 'attachmentLabel', 'attachmentKind', 'createdAt', 'updatedAt']) &&
+            isValidChatMessage(incoming());
+          allow update: if isOwner(userId) &&
+            isValidId(chatId) &&
+            isValidId(messageId) &&
+            isValidChatMessage(incoming()) &&
+            incoming().role == existing().role &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['content', 'attachmentLabel', 'attachmentKind', 'updatedAt']);
+          allow delete: if isOwner(userId) && isValidId(chatId) && isValidId(messageId);
+        }
+      }
+
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(memoryId) &&
+          incoming().keys().hasAll(['title', 'content', 'category', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['title', 'content', 'category', 'createdAt', 'updatedAt']) &&
+          isValidPersonalMemory(incoming());
+        allow update: if isOwner(userId) &&
+          isValidId(memoryId) &&
+          isValidPersonalMemory(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'category', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+
+      match /documents/{documentId} {
+        allow get: if isOwner(userId) && isValidId(documentId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(documentId) &&
+          incoming().keys().hasAll(['fileName', 'fileType', 'extractedText', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['fileName', 'fileType', 'extractedText', 'summary', 'createdAt', 'updatedAt']) &&
+          isValidDocumentRecord(incoming());
+        allow update: if isOwner(userId) &&
+          isValidId(documentId) &&
+          isValidDocumentRecord(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fileName', 'fileType', 'extractedText', 'summary', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(documentId);
+      }
+    }
+
+    function isValidGiftIdFormat(id) {
+      return id is string && id.matches('^FARU-[A-Z2-9]{4}-[A-Z2-9]{4}$');
+    }
+
+    function isValidGiftCode(data) {
+      return data.creatorUid is string && data.creatorUid.size() >= 1 && data.creatorUid.size() <= 128 &&
+        data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 80 &&
+        (!('recipientName' in data) || (data.recipientName is string && data.recipientName.size() <= 80)) &&
+        (!('welcomeMessage' in data) || (data.welcomeMessage is string && data.welcomeMessage.size() <= 300)) &&
+        data.active is bool &&
+        (!('redeemedByUid' in data) || (data.redeemedByUid is string && data.redeemedByUid.size() >= 1 && data.redeemedByUid.size() <= 128)) &&
+        (!('redeemedByName' in data) || (data.redeemedByName is string && data.redeemedByName.size() <= 80)) &&
+        (!('redeemedAt' in data) || isValidTimestamp(data.redeemedAt)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /giftCodes/{giftId} {
+      // Exact Gift ID lookup for signed-in users (prevents enumeration)
+      allow get: if isSignedIn() && isValidGiftIdFormat(giftId);
+      // Creators can only list Gift IDs they own
+      allow list: if isSignedIn() && resource.data.creatorUid == request.auth.uid;
+      allow create: if isSignedIn() &&
+        isValidGiftIdFormat(giftId) &&
+        incoming().keys().hasAll(['creatorUid', 'creatorName', 'active', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['creatorUid', 'creatorName', 'recipientName', 'welcomeMessage', 'active', 'createdAt', 'updatedAt']) &&
+        incoming().creatorUid == request.auth.uid &&
+        incoming().active == true &&
+        !('redeemedByUid' in incoming()) &&
+        isValidGiftCode(incoming());
+      allow update: if isSignedIn() &&
+        isValidGiftIdFormat(giftId) &&
+        isValidGiftCode(incoming()) &&
+        incoming().creatorUid == existing().creatorUid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Creator manages active/label/welcomeMessage without forging redemption
+          (
+            existing().creatorUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['active', 'recipientName', 'welcomeMessage', 'updatedAt'])
+          ) ||
+          // Recipient claims an active unclaimed Gift ID exactly once
+          (
+            existing().active == true &&
+            !('redeemedByUid' in existing()) &&
+            incoming().redeemedByUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['redeemedByUid', 'redeemedByName', 'redeemedAt', 'updatedAt'])
+          )
+        );
+      allow delete: if isSignedIn() && isValidGiftIdFormat(giftId) && existing().creatorUid == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">FARU AI</string>
+    <string name="brand_title">FARU AI</string>
+    <string name="brand_tagline">Your Personal AI Assistant</string>
+    <string name="brand_sub_tagline">Always with you...</string>
+    <string name="banner_headline">Dream Big...</string>
+    <string name="banner_subtitle">I\'m here for you</string>
+    <string name="developer_credit">Developed by Sayem Molla</string>
+    <string name="made_with_love">Made with Love</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_history">History</string>
+    <string name="nav_voice">Voice</string>
+    <string name="nav_memory">Memory</string>
+    <string name="nav_settings">Settings</string>
+    <string name="feature_ai_chat">AI Chat</string>
+    <string name="feature_ai_chat_sub">Chat with Gemini</string>
+    <string name="feature_voice">Voice Assistant</string>
+    <string name="feature_voice_sub">Talk &amp; Listen</string>
+    <string name="feature_image_gen">Image Generator</string>
+    <string name="feature_image_gen_sub">Create Images</string>
+    <string name="feature_doc_reader">Document Reader</string>
+    <string name="feature_doc_reader_sub">Read &amp; Summarize</string>
+    <string name="feature_memory">Personal Memory</string>
+    <string name="feature_memory_sub">Save &amp; Recall</string>
+    <string name="feature_history">Chat History</string>
+    <string name="feature_history_sub">View Past Chats</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="sign_out">Log Out</string>
+</resources>
